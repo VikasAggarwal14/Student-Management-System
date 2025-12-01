@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Information System</title>
+    <link rel="stylesheet" href="../Student Management System/extra/css/all.min.css" type="text/css" media="all">
+    <link rel="stylesheet" href="StudentInformationSystem.css" type="text/css" media="all">
+
+</head>
+
+<body>
+    <h1>Student Information System</h1>
+    <div class="alldata">
+        <div class="class-information">
+            <label for="studentId">ID:</label>
+            <input type="text" name="" id="studentId">
+        </div>
+        <div class="class-information">
+            <label for="studentname"> Name:</label>
+            <input type="text" name="" id="studentname">
+        </div>
+        <div class="class-information">
+            <label for="studentage">Age:</label>
+            <input type="text" name="" id="studentage">
+        </div>
+        <div class="class-information">
+            <label for="studentgrade">Grade:</label>
+            <input type="text" name="" id="studentgrade">
+        </div>
+        <span class="error" id="one"></span>
+        <div class="a">
+            <button onclick="addstudent()"><i class="fa-solid fa-user-plus"></i> Add Student</button>
+            <button onclick="updatestudent()">Update Student</button>
+            <button id="pdfBtn" onclick="printTable()">Print Table<i class="fa-solid fa-print"></i></button>
+        </div>
+    </div>
+
+
+    <h2>Student List</h2>
+    <table id="studenttable" rules="all">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Student-Image</th>
+                <th>Student Name</th>
+                <th>Student Age</th>
+                <th>Grade</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+
+        </tbody>
+    </table>
+
+   
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.9.3/html2pdf.bundle.min.js"></script>
+
+    <script src="StudentInformation.js"></script>
+
+
+
+</body>
+
+</html>
