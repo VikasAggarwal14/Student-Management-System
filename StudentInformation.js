@@ -1,286 +1,526 @@
 let student = [];
-        let currentPage = 1;
-        const studentsPerPage = 5;
-        let highlightedRow = null; // to track currently highlighted row
+let currentPage = 1;
+const studentsPerPage = 5;
 
-        function createstudent(id, image, name, age, grade) {
-            return { id, image, name, age, grade };
-        }
+let highlightedRow = null;
 
-        function getRandomImage() {
-            const randomNum = Math.floor(Math.random() * 10) + 1;
-            return `https://picsum.photos/id/${randomNum * 10}/60/60`;
-        }
+function createstudent(id, image, name, age, grade) {
+    return {
+        id,
+        image,
+        name,
+        age,
+        grade
+    };
+}
 
-        function addstudent() {
-            let id = document.getElementById("studentId").value.trim();
-            let name = document.getElementById("studentname").value.trim();
-            let age = document.getElementById("studentage").value.trim();
-            let grade = document.getElementById("studentgrade").value.trim();
-            let error = document.getElementById("one");
+function getRandomImage() {
+    const randomNum = Math.floor(Math.random() * 10) + 1;
 
-            if (!id || !name || !age || !grade) {
-                error.textContent = " - please enter all details !";
-                return;
-            } else {
-                error.textContent = "";
-            }
+    return `https://picsum.photos/id/${randomNum * 10}/60/60`;
+}
 
-            // Check if student ID already exists (to prevent duplicates)
-            const existing = student.find(s => s.id === id);
-            if (existing) {
-                alert("Student with this ID already exists!");
-                return;
-            }
+function addstudent() {
+    const id = document.getElementById("studentId").value.trim();
+    const name = document.getElementById("studentname").value.trim();
+    const age = document.getElementById("studentage").value.trim();
+    const grade = document.getElementById("studentgrade").value.trim();
 
-            let image = getRandomImage();
-            let newStudent = createstudent(id, image, name, age, grade);
-            student.push(newStudent);
-            clearform();
-            document.getElementById("studentId").focus();
-            document.getElementById("pdfBtn").style.display = "block";
+    const error = document.getElementById("one");
 
+    if (!id || !name || !age || !grade) {
+        error.textContent = " - Please enter all details!";
+        return;
+    }
+
+    error.textContent = "";
+
+    const existingStudent = student.find(
+        (student) => student.id === id
+    );
+
+    if (existingStudent) {
+        alert("Student with this ID already exists!");
+        return;
+    }
+
+    const image = getRandomImage();
+
+    const newStudent = createstudent(
+        id,
+        image,
+        name,
+        age,
+        grade
+    );
+
+    student.push(newStudent);
+
+    clearform();
+
+    document.getElementById("studentId").focus();
+
+    updatePdfButton();
+
+    displaystudent(currentPage);
+}
+
+function clearform() {
+
+    document.getElementById("studentId").value = "";
+    document.getElementById("studentname").value = "";
+    document.getElementById("studentage").value = "";
+    document.getElementById("studentgrade").value = "";
+
+    document.getElementById("studentId").readOnly = false;
+
+    removeHighlight();
+}
+
+function removeHighlight() {
+
+    if (highlightedRow) {
+        highlightedRow.classList.remove("editing-row");
+        highlightedRow = null;
+    }
+}
+
+function updatestudent() {
+
+    const id = document.getElementById("studentId").value.trim();
+    const name = document.getElementById("studentname").value.trim();
+    const age = document.getElementById("studentage").value.trim();
+    const grade = document.getElementById("studentgrade").value.trim();
+
+    if (!id || !name || !age || !grade) {
+        document.getElementById("one").textContent =
+            " - Please enter all details!";
+
+        return;
+    }
+
+    document.getElementById("one").textContent = "";
+
+    const studentIndex = student.findIndex(
+        (student) => student.id === id
+    );
+
+    if (studentIndex === -1) {
+        alert("Student not found!");
+        return;
+    }
+
+    student[studentIndex].name = name;
+    student[studentIndex].age = age;
+    student[studentIndex].grade = grade;
+
+    clearform();
+
+    displaystudent(currentPage);
+}
+
+function deletestudent(id) {
+    const studentIndex = student.findIndex(
+        (student) => student.id === id
+    );
+
+    if (studentIndex === -1) {
+        return;
+    }
+
+    const confirmDelete = confirm(
+        "Are you sure you want to delete this student?"
+    );
+
+    if (!confirmDelete) {
+        return;
+    }
+
+    student.splice(studentIndex, 1);
+
+    removeHighlight();
+
+    const totalPages = Math.ceil(
+        student.length / studentsPerPage
+    );
+
+    if (currentPage > totalPages && totalPages > 0) {
+        currentPage = totalPages;
+    }
+
+    if (student.length === 0) {
+        currentPage = 1;
+    }
+
+    updatePdfButton();
+
+    displaystudent(currentPage);
+}
+
+function editstudent(id, row) {
+
+    removeHighlight();
+
+    highlightedRow = row;
+    highlightedRow.classList.add("editing-row");
+
+    const selectedStudent = student.find(
+        (student) => student.id === id
+    );
+
+    if (!selectedStudent) {
+        return;
+    }
+
+    document.getElementById("studentId").value =
+        selectedStudent.id;
+
+    document.getElementById("studentname").value =
+        selectedStudent.name;
+
+    document.getElementById("studentage").value =
+        selectedStudent.age;
+
+    document.getElementById("studentgrade").value =
+        selectedStudent.grade;
+
+    document.getElementById("studentId").readOnly = true;
+
+    document.querySelector(".form-card").scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+    });
+}
+
+function displaystudent(page = 1) {
+    const tableBody = document
+        .getElementById("studenttable")
+        .getElementsByTagName("tbody")[0];
+
+    tableBody.innerHTML = "";
+
+    const startIndex =
+        (page - 1) * studentsPerPage;
+
+    const endIndex =
+        startIndex + studentsPerPage;
+
+    const paginatedStudents =
+        student.slice(startIndex, endIndex);
+
+    paginatedStudents.forEach((studentData) => {
+
+        const row = tableBody.insertRow();
+
+        row.insertCell(0).textContent =
+            studentData.id;
+
+        const imageCell = row.insertCell(1);
+
+        const image = document.createElement("img");
+
+        image.src = studentData.image;
+        image.crossOrigin = "anonymous";
+        image.alt = `Student image of ${studentData.name}`;
+
+        image.classList.add("student-image");
+
+        imageCell.appendChild(image);
+
+        row.insertCell(2).textContent =
+            studentData.name;
+
+        row.insertCell(3).textContent =
+            studentData.age;
+
+        row.insertCell(4).textContent =
+            studentData.grade;
+
+        const actionCell = row.insertCell(5);
+
+        actionCell.classList.add("action-buttons");
+
+        const deleteButton =
+            document.createElement("button");
+
+        deleteButton.type = "button";
+        deleteButton.textContent = "Delete";
+
+        deleteButton.classList.add("delete-btn");
+
+        deleteButton.addEventListener("click", () => {
+            deletestudent(studentData.id);
+        });
+        
+        const editButton =
+            document.createElement("button");
+
+        editButton.type = "button";
+
+        editButton.innerHTML =
+            '<i class="fa-solid fa-pen-to-square"></i>';
+
+        editButton.setAttribute(
+            "aria-label",
+            `Edit ${studentData.name}`
+        );
+
+        editButton.classList.add("edit-btn");
+
+        editButton.addEventListener("click", () => {
+            editstudent(studentData.id, row);
+        });
+
+        actionCell.appendChild(editButton);
+        actionCell.appendChild(deleteButton);
+
+    });
+
+    createPaginationButtons();
+}
+
+function createPaginationButtons() {
+
+    const oldPagination =
+        document.getElementById("pagination");
+
+    if (oldPagination) {
+        oldPagination.remove();
+    }
+
+    const totalPages = Math.ceil(
+        student.length / studentsPerPage
+    );
+
+    if (totalPages <= 1) {
+        return;
+    }
+
+    const paginationDiv =
+        document.createElement("div");
+
+    paginationDiv.id = "pagination";
+
+    paginationDiv.classList.add("pagination");
+
+    const prevButton =
+        document.createElement("button");
+
+    prevButton.type = "button";
+    prevButton.textContent = "Prev";
+
+    prevButton.classList.add("page-btn", "prev-btn");
+
+    prevButton.disabled = currentPage === 1;
+
+    prevButton.addEventListener("click", () => {
+
+        if (currentPage > 1) {
+            currentPage--;
             displaystudent(currentPage);
         }
+    });
 
-        function clearform() {
-            document.getElementById("studentId").value = "";
-            document.getElementById("studentname").value = "";
-            document.getElementById("studentage").value = "";
-            document.getElementById("studentgrade").value = "";
+    paginationDiv.appendChild(prevButton);
 
-            document.getElementById("studentId").readOnly = false;
+    const maxVisiblePages = 5;
 
-            // Remove highlight when clearing
-            if (highlightedRow) {
-                highlightedRow.style.backgroundColor = "";
-                highlightedRow = null;
-            }
+    let startPage = Math.max(
+        1,
+        currentPage - Math.floor(maxVisiblePages / 2)
+    );
+
+    let endPage = Math.min(
+        totalPages,
+        startPage + maxVisiblePages - 1
+    );
+
+    if (
+        endPage - startPage <
+        maxVisiblePages - 1
+    ) {
+        startPage = Math.max(
+            1,
+            endPage - maxVisiblePages + 1
+        );
+    }
+
+    for (
+        let page = startPage;
+        page <= endPage;
+        page++
+    ) {
+
+        const pageButton =
+            document.createElement("button");
+
+        pageButton.type = "button";
+
+        pageButton.textContent = page;
+
+        pageButton.classList.add("page-btn");
+
+        if (page === currentPage) {
+            pageButton.classList.add("active");
         }
 
-        function updatestudent() {
-            let id = document.getElementById("studentId").value;
-            let name = document.getElementById("studentname").value;
-            let age = document.getElementById("studentage").value;
-            let grade = document.getElementById("studentgrade").value;
+        pageButton.addEventListener("click", () => {
 
-            for (let i = 0; i < student.length; i++) {
-                if (student[i].id == id) {
-                    student[i].name = name;
-                    student[i].age = age;
-                    student[i].grade = grade;
-                    clearform();
-                    displaystudent(currentPage);
-                    return;
-                }
-            }
-            alert("Student not found");
+            currentPage = page;
+
+            displaystudent(currentPage);
+        });
+
+        paginationDiv.appendChild(pageButton);
+    }
+
+    const nextButton =
+        document.createElement("button");
+
+    nextButton.type = "button";
+
+    nextButton.textContent = "Next";
+
+    nextButton.classList.add("page-btn", "next-btn");
+
+    nextButton.disabled =
+        currentPage === totalPages;
+
+    nextButton.addEventListener("click", () => {
+
+        if (currentPage < totalPages) {
+            currentPage++;
+            displaystudent(currentPage);
         }
+    });
 
-        function deletestudent(id) {
-            for (let i = 0; i < student.length; i++) {
-                if (student[i].id == id) {
-                    student.splice(i, 1);
-                    displaystudent(currentPage);
-                    if (student.length > 0) {
-                        document.getElementById("pdfBtn").style.display = "block";
-                    } else {
-                        document.getElementById("pdfBtn").style.display = "none";
-                    }
-                    return;
-                }
-            }
+    paginationDiv.appendChild(nextButton);
+
+    document
+        .querySelector(".student-section")
+        .appendChild(paginationDiv);
+}
+
+function updatePdfButton() {
+    const pdfButton =
+        document.getElementById("pdfBtn");
+
+    if (!pdfButton) {
+        return;
+    }
+
+    if (student.length > 0) {
+        pdfButton.style.display = "inline-flex";
+    } else {
+        pdfButton.style.display = "none";
+    }
+}
+
+function printTable() {
+    if (student.length === 0) {
+        alert("No data available to print!");
+        return;
+    }
+
+    const originalPage = currentPage;
+
+    const tableBody = document
+        .getElementById("studenttable")
+        .getElementsByTagName("tbody")[0];
+
+    tableBody.innerHTML = "";
+
+    student.forEach((studentData) => {
+        const row = tableBody.insertRow();
+
+        row.insertCell(0).textContent =
+            studentData.id;
+
+        const imageCell = row.insertCell(1);
+
+        const image = document.createElement("img");
+
+        image.src = studentData.image;
+        image.crossOrigin = "anonymous";
+        image.alt = "Student Image";
+
+        image.classList.add("student-image");
+
+        imageCell.appendChild(image);
+
+        row.insertCell(2).textContent =
+            studentData.name;
+
+        row.insertCell(3).textContent =
+            studentData.age;
+
+        row.insertCell(4).textContent =
+            studentData.grade;
+
+        row.insertCell(5);
+    });
+
+    const pagination =
+        document.getElementById("pagination");
+
+    if (pagination) {
+        pagination.style.display = "none";
+    }
+
+    const actionCells =
+        document.querySelectorAll(
+            "#studenttable th:last-child, #studenttable td:last-child"
+        );
+
+    actionCells.forEach((cell) => {
+        cell.style.display = "none";
+    });
+
+    const tableElement =
+        document.getElementById("studenttable");
+
+    const options = {
+
+        margin: 0.5,
+
+        filename: "Student_List.pdf",
+
+        image: {
+            type: "jpeg",
+            quality: 0.98
+        },
+
+        html2canvas: {
+            scale: 2,
+            useCORS: true
+        },
+
+        jsPDF: {
+            unit: "in",
+            format: "letter",
+            orientation: "portrait"
         }
+    };
 
-        // 🟡 EDIT STUDENT FUNCTION
-        function editstudent(id, row) {
-            // Remove previous highlight if any
-            if (highlightedRow) {
-                highlightedRow.style.backgroundColor = "";
-            }
 
-            // Highlight current row
-            highlightedRow = row;
-            highlightedRow.style.backgroundColor = "#d2f1fe";
-           
+    html2pdf()
+        .set(options)
+        .from(tableElement)
+        .save()
+        .then(() => {
 
-            // Fill form with data
-            const s = student.find(stu => stu.id == id);
-            if (s) {
-                document.getElementById("studentId").value = s.id;
-                document.getElementById("studentname").value = s.name;
-                document.getElementById("studentage").value = s.age;
-                document.getElementById("studentgrade").value = s.grade;
-
-                document.getElementById("studentId").readOnly = true;
-            }
-        }
-
-        function displaystudent(page = 1) {
-            let tablebody = document.getElementById("studenttable").getElementsByTagName("tbody")[0];
-            tablebody.innerHTML = "";
-
-            const startIndex = (page - 1) * studentsPerPage;
-            const endIndex = startIndex + studentsPerPage;
-            const paginatedStudents = student.slice(startIndex, endIndex);
-
-            for (let i = 0; i < paginatedStudents.length; i++) {
-                let row = tablebody.insertRow();
-                row.insertCell(0).innerText = paginatedStudents[i].id;
-
-                let imgCell = row.insertCell(1);
-                let img = document.createElement("img");
-                img.src = paginatedStudents[i].image;
-                img.crossOrigin = "anonymous";
-                img.alt = "Student Image";
-                img.width = 50;
-                img.height = 50;
-                img.style.borderRadius = "50%";
-                imgCell.appendChild(img);
-
-                row.insertCell(2).innerText = paginatedStudents[i].name;
-                row.insertCell(3).innerText = paginatedStudents[i].age;
-                row.insertCell(4).innerText = paginatedStudents[i].grade;
-
-                let action = row.insertCell(5);
-
-                  //  Delete button
-                let deletebutton = document.createElement("button");
-                // deletebutton.innerHTML = <i class="fa-solid fa-trash"></i>;
-                deletebutton.innerText = "Delete";
-                deletebutton.style.marginRight = "10px";
-                deletebutton.onclick = () => deletestudent(paginatedStudents[i].id);
-                action.appendChild(deletebutton);
-
-                //  Edit button
-                let editbutton = document.createElement("button");
-                editbutton.innerHTML = '<i class="fa-solid fa-pen-to-square"></i>';
-                editbutton.id="edit";
-                editbutton.style.marginRight = "8px";
-                editbutton.onclick = () => editstudent(paginatedStudents[i].id, row);
-                action.appendChild(editbutton);
-
-             
-            }
-
-            createPaginationButtons();
-        }
-
-        function createPaginationButtons() {
-            let oldButtons = document.getElementById("pagination");
-            if (oldButtons) oldButtons.remove();
-
-            const totalPages = Math.ceil(student.length / studentsPerPage);
-            if (totalPages <= 1) return;
-
-            const paginationDiv = document.createElement("div");
-            paginationDiv.id = "pagination";
-            paginationDiv.style.textAlign = "center";
-            paginationDiv.style.margin = "20px";
-
-            const prevBtn = document.createElement("button");
-            prevBtn.textContent = "Prev";
-            prevBtn.id="last";
-            prevBtn.disabled = currentPage === 1;
-            prevBtn.onclick = () => {
-                if (currentPage > 1) {
-                    currentPage--;
-                    displaystudent(currentPage);
-                }
-            };
-            paginationDiv.appendChild(prevBtn);
-
-            const maxVisible = 5;
-            let startPage = Math.max(1, currentPage - Math.floor(maxVisible / 2));
-            let endPage = Math.min(totalPages, startPage + maxVisible - 1);
-
-            if (endPage - startPage < maxVisible - 1) {
-                startPage = Math.max(1, endPage - maxVisible + 1);
-            }
-
-            for (let i = startPage; i <= endPage; i++) {
-                const btn = document.createElement("button");
-                btn.id="number";
-                btn.textContent = i;
-                if (i === currentPage) {
-                    btn.style.backgroundColor = "darkblue";
-                    btn.style.color = "white";
-                }
-                btn.onclick = () => {
-                    currentPage = i;
-                    displaystudent(currentPage);
-                };
-                paginationDiv.appendChild(btn);
-            }
-
-            const nextBtn = document.createElement("button");
-            nextBtn.textContent = "Next";
-            nextBtn.id="btn";
-            nextBtn.disabled = currentPage === totalPages;
-            nextBtn.onclick = () => {
-                if (currentPage < totalPages) {
-                    currentPage++;
-                    displaystudent(currentPage);
-                }
-            };
-            paginationDiv.appendChild(nextBtn);
-
-            document.body.appendChild(paginationDiv);
-        }
-
-        function printTable() {
-            if (student.length == 0) {
-                alert("No data available to print!");
-                return;
-            }
-
-            const originalPage = currentPage;
-
-            let tablebody = document.getElementById("studenttable").getElementsByTagName("tbody")[0];
-            tablebody.innerHTML = "";
-
-            for (let i = 0; i < student.length; i++) {
-                let row = tablebody.insertRow();
-                row.insertCell(0).innerText = student[i].id;
-
-                let imgCell = row.insertCell(1);
-                let img = document.createElement("img");
-                img.src = student[i].image;
-                img.crossOrigin = "anonymous";
-                img.alt = "Student Image";
-                img.width = 50;
-                img.height = 50;
-                img.style.borderRadius = "50%";
-                imgCell.appendChild(img);
-
-                row.insertCell(2).innerText = student[i].name;
-                row.insertCell(3).innerText = student[i].age;
-                row.insertCell(4).innerText = student[i].grade;
-
-                let action = row.insertCell(5);
-                let deletebutton = document.createElement("button");
-                deletebutton.innerText = "Delete";
-                deletebutton.onclick = () => deletestudent(student[i].id);
-                action.appendChild(deletebutton);
-            }
-
-            const paginationDiv = document.getElementById("pagination");
-            if (paginationDiv) paginationDiv.style.display = "none";
-
-            const tableElement = document.getElementById("studenttable");
-            const options = {
-                margin: 0.5,
-                filename: 'Student_List.pdf',
-                image: { type: 'jpeg', quality: 0.98 },
-                html2canvas: { scale: 2, useCORS: true },
-                jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
-            };
-
-            html2pdf().set(options).from(tableElement).save().then(() => {
-                if (paginationDiv) paginationDiv.style.display = "block";
-                displaystudent(originalPage);
+            actionCells.forEach((cell) => {
+                cell.style.display = "";
             });
-        }
 
-        displaystudent();
-    
+
+            if (pagination) {
+                pagination.style.display = "";
+            }
+
+            displaystudent(originalPage);
+        });
+}
+
+updatePdfButton();
+displaystudent();
